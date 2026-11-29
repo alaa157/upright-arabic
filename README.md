@@ -46,7 +46,7 @@ python server.py
 
 ## الاستضافة من دفتر Kaggle
 
-يمكن استضافة التطبيق من دفتر Kaggle Notebook: ثبّت المتطلبات، ابنِ الواجهة، شغّل `python server.py`، ثم افتح نفق Cloudflare إلى `http://127.0.0.1:8000` (مثل `cloudflared tunnel --url http://127.0.0.1:8000`). افتح رابط HTTPS الناتج في Chrome واسمح بالكاميرا. تذكّر أن الإطارات المرسلة عبر النفق تصل إلى خادم Kaggle. يعرض `/report` تقرير الجلسة برسوم SVG، وينزّل `/session.csv` سجل الإطارات الخام. يمكنك أيضًا إنشاء تقرير محلي بعد الجلسة باستخدام `python scripts/session_report.py logs/session-....csv`.
+يمكن استضافة التطبيق من دفتر Kaggle Notebook: ثبّت المتطلبات، ابنِ الواجهة، شغّل `python server.py`، ثم افتح نفق Cloudflare إلى `http://127.0.0.1:8000` (مثل `cloudflared tunnel --url http://127.0.0.1:8000`). افتح رابط HTTPS الناتج في Chrome واسمح بالكاميرا. تذكّر أن الإطارات المرسلة عبر النفق تصل إلى خادم Kaggle. يعرض `/report` تقرير الجلسة بالعربية من اليمين إلى اليسار (RTL) برسوم SVG، وينزّل `/session.csv` سجل الإطارات الخام. يمكنك أيضًا إنشاء تقرير محلي بعد الجلسة باستخدام `python scripts/session_report.py logs/session-....csv`.
 
 ## ملاحظات
 

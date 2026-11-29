@@ -48,6 +48,18 @@ python server.py
 
 يمكن استضافة التطبيق من دفتر Kaggle Notebook: ثبّت المتطلبات، ابنِ الواجهة، شغّل `python server.py`، ثم افتح نفق Cloudflare إلى `http://127.0.0.1:8000` (مثل `cloudflared tunnel --url http://127.0.0.1:8000`). افتح رابط HTTPS الناتج في Chrome. تذكّر أن الإطارات المرسلة عبر النفق تصل إلى خادم Kaggle.
 
+## تقرير الجلسة
+
+التقرير باللغة العربية ويُعرض من اليمين إلى اليسار (RTL). بعد تشغيل `python server.py` افتح `http://127.0.0.1:8000/report` في المتصفح لعرض تقرير الجلسة الحالية، وافتح `http://127.0.0.1:8000/session.csv` لتنزيل سجل الإطارات الخام. وعلى Kaggle أضف `/report` أو `/session.csv` إلى رابط النفق.
+
+يمكن أيضًا إنشاء ملف تقرير HTML محليًا من أي سجل جلسة دون تشغيل الخادم:
+
+```bash
+python scripts/session_report.py logs/session-....csv
+```
+
+يكتب الأمر ملف `logs/session-...-report.html` بجانب ملف CSV.
+
 ## ملاحظات
 
 - يعمل التطبيق على Chrome فقط؛ ميزة Document Picture-in-Picture خاصة بـ Chrome.

@@ -175,7 +175,9 @@ record a full seated session on the target camera/backend before treating these 
 same-origin `GET /report` endpoint reads the current run's CSV and renders a self-contained HTML
 summary with inline SVG plots for inference FPS and person confidence, plus frame count, duration,
 detection coverage, and any alert labels supplied with requests. `GET /session.csv` downloads the
-raw log. The report remains usable with an empty session and does not need a plotting package.
+raw log. The report is in Arabic and laid out right-to-left (RTL); `/report` is served as
+`text/html; charset=utf-8`. The report remains usable with an empty session and does not need a
+plotting package.
 
 For offline generation, run:
 

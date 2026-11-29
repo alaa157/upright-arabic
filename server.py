@@ -24,6 +24,7 @@ import cv2
 import numpy as np
 import pandas as pd
 from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+from werkzeug.exceptions import HTTPException
 
 from scripts.session_report import build_report_html
 
@@ -163,20 +164,24 @@ def session_report():
     try:
         report = build_report_html(logger.path)
     except (OSError, ValueError) as exc:
-        return jsonify(error="could not render session report", detail=str(exc)), 500
-    return Response(report, mimetype="text/html")
+        return jsonify(error="تعذّر إنشاء تقرير الجلسة", detail=str(exc)), 500
+    # Set the charset explicitly so the Arabic report renders correctly in the browser.
+    return Response(report, content_type="text/html; charset=utf-8")
 
 
 @app.get("/session.csv")
 def session_csv():
     """Download the raw per-frame telemetry for this server run."""
-    return send_file(
-        logger.path,
-        mimetype="text/csv",
-        as_attachment=True,
-        download_name=logger.path.name,
-        conditional=True,
-    )
+    try:
+        return send_file(
+            logger.path,
+            mimetype="text/csv",
+            as_attachment=True,
+            download_name=logger.path.name,
+            conditional=True,
+        )
+    except (OSError, HTTPException) as exc:
+        return jsonify(error="تعذّر تنزيل سجل الجلسة", detail=str(exc)), 500
 
 
 @app.get("/healthz")
