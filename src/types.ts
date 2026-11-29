@@ -7,6 +7,7 @@ export type Issue =
   | 'slouch'
   | 'shrug'
   | 'sideLean'
+  /** Dormant in the YOLO port: COCO-17 has no eye-closure signal, so this never fires. See docs/yolo-labs-port.md. */
   | 'blink'
   | 'sitting'
   | 'lookAway';

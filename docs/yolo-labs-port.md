@@ -36,3 +36,28 @@ equivalent and needs a product decision.
 
 Labs 5-7: YOLO inference, reading conf/boxes/keypoints, filtering, pandas CSV,
 frame loop with FPS and frame-to-time. Labs 1-4 remain background material.
+
+## Decisions
+
+### Issue 1: blink and head-down strategy
+
+**Blink: dropped in v1.** COCO-17 has one point per eye, so there is no eye-closure signal.
+`FrameMetrics.eyeClosed` is always `null` in the YOLO port.
+
+- Rejected: keep MediaPipe FaceMesh only for blink. It keeps the wasm runtime and a model download,
+  which is most of what this port removes.
+- Rejected: fine-tune YOLOv8-pose with eyelid keypoints. It needs a labelled dataset and is out of
+  scope for v1.
+
+`'blink'` stays in the `Issue` union as a dormant member. `BlinkTimer` in `judge.ts` returns `null`
+for a null `eyeClosed`, so the check never fires, and `judge.ts`, `ui.ts`, `storage.ts` and
+`index.html` compile unchanged, as this plan requires.
+
+Known wart: the UI still shows a blink toggle and an empty gauge. Removing them touches files this
+plan marks as unchanged, so it is a follow-up to revisit after the `main.ts` rewiring (issue 6).
+
+**Head down: ear/shoulder proxy, calibrated per user.** YOLO-pose has no 3D facial transformation
+matrix, so `pitchFromMatrix` has no equivalent. `pitch` is derived from the 2D ear, nose and
+shoulder keypoints in `metrics.ts` (issue 4). The per-user baseline cancels camera angle and seat
+height. When the needed keypoints are missing, `pitch` is unavailable and the check stays silent
+instead of inventing a value.
