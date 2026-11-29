@@ -20,7 +20,7 @@ test('Arabic interface declares RTL and all 109 translation entries', () => {
   assert.equal(JSON.parse(read('package.json')).name, 'mazboot');
   const report = read('scripts/session_report.py');
   assert.match(report, /مظبوط — تقرير الجلسة/);
-  assert.doesNotMatch(report, /منتصب — تقرير الجلسة/);
+  assert.doesNotMatch(report, /منتصب/);
   const start = i18n.indexOf('const ar = {');
   const end = i18n.indexOf('} as const;', start);
   assert.ok(start >= 0 && end > start, 'translation object should remain explicit');
