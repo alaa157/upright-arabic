@@ -8,16 +8,15 @@ export const SEVERITY_RAMP_MS = 8000;
 export const BEEP_INTERVAL_MS = 2500;
 export const NOTIFY_INTERVAL_MS = 30000;
 
-export const SLOUCH_TORSO_DROP = 0.12;
-export const SLOUCH_NOSE_DROP = 0.4;
-export const SIDE_LEAN_TILT_DEG = 14;
-export const SIDE_LEAN_LATERAL = 0.3;
+// Relative changes from the user's calibrated YOLO posture; deliberately above small keypoint jitter.
+export const SLOUCH_TORSO_DROP = 0.16;
+export const SLOUCH_NOSE_DROP = 0.5;
+export const SIDE_LEAN_TILT_DEG = 16;
+export const SIDE_LEAN_LATERAL = 0.2;
 
 export const SITTING_LIMIT_MIN = 45;
 export const SITTING_ABSENCE_RESET_MS = 120000;
 export const NUDGE_SEVERITY = 0.2;
-export const BLINK_CLOSE_THRESHOLD = 0.5;
-export const BLINK_OPEN_THRESHOLD = 0.3;
 export const LOOK_AWAY_INTERVAL_MIN = 20;
 export const LOOK_AWAY_BREAK_MS = 20000;
 

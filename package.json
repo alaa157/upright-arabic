@@ -11,8 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test:metrics": "node --experimental-strip-types --test tests/metrics.test.mjs",
     "test:overlay": "node --experimental-strip-types --test tests/overlay.test.mjs",
-    "test": "pnpm test:metrics && pnpm test:overlay",
-    "test:e2e": "node --test tests/main-flow.e2e.mjs"
+    "test": "pnpm test:metrics && pnpm test:overlay && pnpm test:thresholds",
+    "test:e2e": "node --test tests/main-flow.e2e.mjs",
+    "test:thresholds": "node --test tests/thresholds.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.64.0",
