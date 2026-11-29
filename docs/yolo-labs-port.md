@@ -116,3 +116,18 @@ Run `pnpm test:metrics` for the COCO index mapping, scale invariance, finite por
 signals, confidence/frame-boundary handling, missing-landmark fallbacks, and empty-frame cases.
 These are deterministic synthetic-frame tests; verification against live YOLO output should be
 performed with the real Flask backend and camera before merging.
+
+## COCO-17 types and overlay (issue 5)
+
+`FrameMetrics.points` is a 17-entry pixel-space array in the detector's COCO order (nose, eyes,
+ears, shoulders, elbows, wrists, hips, knees, ankles); each entry may be `null` when that point
+is missing or below the confidence threshold. `Overlay.draw` connects only edges whose endpoints
+are both available, draws each visible point, and shows the shoulders-hidden note when either
+shoulder is unavailable. `Issue`, `IssueState`, `Verdict`, and the calibration `Baseline` retain
+their existing state-machine and persistence meanings; the only baseline field made nullable is
+`pitch`, because the 2D head-down proxy can be unavailable.
+
+Run `pnpm test` for both the COCO metric checks and the canvas-overlay regression checks. The
+overlay tests exercise the real `Overlay` implementation with a recording canvas, covering the
+complete 16-edge skeleton, missing points, missing shoulders, alarm coloring, and clearing an
+empty frame.
