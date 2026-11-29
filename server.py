@@ -2,6 +2,8 @@
 
     POST /detect    one JPEG frame in, 17 COCO keypoints out
     GET  /healthz   model status
+    GET  /report    HTML/SVG session report
+    GET  /session.csv download raw per-frame telemetry
     GET  /          the built front end (dist/), so one tunnel origin serves everything
 
 Run:  python server.py            (127.0.0.1:8000; set HOST/PORT to change)
@@ -21,7 +23,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pandas as pd
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+
+from scripts.session_report import build_report_html
 
 ROOT = Path(__file__).resolve().parent
 DIST_DIR = Path(os.environ.get("DIST_DIR", ROOT / "dist"))
@@ -102,6 +106,8 @@ class CsvLogger:
         self._start = time.monotonic()
         self._frame = 0
         self._lock = threading.Lock()
+        # Create the header eagerly so /report is valid even before the first camera frame.
+        pd.DataFrame(columns=CSV_COLUMNS).to_csv(self.path, index=False)
 
     def log(self, result: dict, fps: float, alert: str) -> None:
         with self._lock:
@@ -116,7 +122,7 @@ class CsvLogger:
                 "alert": alert,
             }
             pd.DataFrame([row], columns=CSV_COLUMNS).to_csv(
-                self.path, mode="a", header=not self.path.exists(), index=False
+                self.path, mode="a", header=False, index=False
             )
 
 
@@ -149,6 +155,28 @@ def detect():
     result, fps = detector.detect(frame)
     logger.log(result, fps, alert)
     return jsonify({**result, "fps": round(fps, 2)})
+
+
+@app.get("/report")
+def session_report():
+    """Render an HTML summary and inline SVG plots from this server run's CSV."""
+    try:
+        report = build_report_html(logger.path)
+    except (OSError, ValueError) as exc:
+        return jsonify(error="could not render session report", detail=str(exc)), 500
+    return Response(report, mimetype="text/html")
+
+
+@app.get("/session.csv")
+def session_csv():
+    """Download the raw per-frame telemetry for this server run."""
+    return send_file(
+        logger.path,
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name=logger.path.name,
+        conditional=True,
+    )
 
 
 @app.get("/healthz")

@@ -168,3 +168,32 @@ thresholds after the existing dwell times. This is a synthetic stability regress
 empirical 2-minute camera session. The two local lab CSV traces available during this change were
 only about 2–3 seconds long, so they are insufficient to establish real-world false-alarm rates;
 record a full seated session on the target camera/backend before treating these defaults as final.
+
+## Kaggle session report (issue 8)
+
+`server.py` writes one row to `logs/session-<timestamp>.csv` for each `/detect` request. The
+same-origin `GET /report` endpoint reads the current run's CSV and renders a self-contained HTML
+summary with inline SVG plots for inference FPS and person confidence, plus frame count, duration,
+detection coverage, and any alert labels supplied with requests. `GET /session.csv` downloads the
+raw log. The report remains usable with an empty session and does not need a plotting package.
+
+For offline generation, run:
+
+```bash
+python scripts/session_report.py logs/session-<timestamp>.csv
+```
+
+The script writes `logs/session-<timestamp>-report.html`. Its CSV parser and chart output are
+covered by `python -m unittest discover -s tests -p 'test_*.py'`.
+
+The companion Kaggle deployment notebook is `alaa157/ai-colab-notebooks` →
+`upright-posture-kaggle-webapp.ipynb`. It clones the merged `yolo-labs-port` branch, builds the
+frontend, starts Flask/YOLO on the Kaggle runtime, and exposes the same-origin app through a
+Cloudflare HTTPS quick tunnel. The printed root URL is the app; append `/report` or `/session.csv`
+for session artifacts. The notebook requires Internet access and a Kaggle GPU accelerator. Quick
+tunnel URLs rotate and are public while the notebook's keep-alive cell is running.
+
+The integration acceptance requires a full camera session. A successful backend health check and
+synthetic/short report test alone are not evidence of a real user session; keep the Kaggle notebook
+running, use the shared HTTPS URL in Chrome with camera permission, and then inspect `/report` and
+`/session.csv`.
