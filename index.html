@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منتصب — هل تجلس باستقامة؟</title>
+    <meta
+      name="description"
+      content="تذكير مجاني بوضعية الجلوس يعمل بالكامل داخل متصفحك. تفحص كاميرا الويب الانحناء والميل للأمام وإمالة الرأس والجلوس الطويل، وتنبهك لتجلس باستقامة. لا تغادر أي بيانات جهازك."
+    />
+    <meta name="theme-color" content="#fffbf9" />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/og.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="منتصب" />
+    <meta property="og:title" content="منتصب — هل تجلس باستقامة؟" />
+    <meta
+      property="og:description"
+      content="تذكير بوضعية الجلوس يعمل في متصفحك. تفحص كاميرا الويب الانحناء والميل للأمام وإمالة الرأس والجلوس الطويل. لا تغادر أي بيانات جهازك."
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="منتصب: شخص جالس بظهر مستقيم، مع عبارة هل تجلس باستقامة؟"
+    />
+    <meta property="og:locale" content="ar" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "منتصب",
+        "description": "تذكير بوضعية الجلوس يعمل بالكامل داخل متصفحك. تفحص كاميرا الويب الانحناء والميل للأمام وإمالة الرأس والجلوس الطويل. لا تغادر أي بيانات جهازك.",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires a webcam and a Chromium-based browser",
+        "inLanguage": ["ar"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="masthead">
+        <div class="brand">
+          <svg class="brand__mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+            <circle cx="17.5" cy="6.5" r="3.6" fill="currentColor" />
+            <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.5 12.5V22h9v7" />
+              <path d="M15.5 22H9M11 22v7" />
+              <path d="M15.5 15l6 3.5" />
+            </g>
+          </svg>
+          <span data-i18n="brand">منتصب</span>
+          <span class="brand__tagline" data-i18n="tagline">هل تجلس باستقامة؟</span>
+        </div>
+        <nav class="masthead__nav">
+          <button id="theme" type="button" data-i18n-aria="themeToggle">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor" />
+            </svg>
+          </button>
+        </nav>
+      </header>
+
+      <div class="stage-column">
+        <p class="stage-note" data-i18n="note">
+          كشف وضعية الجلوس يعمل داخل متصفحك، ولا تغادر أي بيانات جهازك.
+        </p>
+        <section class="stage" data-i18n-aria="stageAria">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div id="stage-hint" class="stage__hint" data-i18n="stageHint">انقر على «تشغيل الكاميرا» للبدء</div>
+          <div id="stage-alert" class="stage__alert" role="status" hidden></div>
+        </section>
+
+        <section class="toolbar" data-i18n-aria="controlsAria">
+          <div class="toolbar__row">
+            <button id="start" type="button" class="btn btn--primary" data-i18n="btnStart">تشغيل الكاميرا</button>
+            <button id="calibrate" type="button" class="btn" disabled data-i18n="btnCalibrate">
+              المعايرة · اجلس باستقامة لمدة 3 ثوانٍ
+            </button>
+            <button id="pip" type="button" class="btn" disabled data-i18n="btnPip">نافذة عائمة</button>
+          </div>
+          <div class="toolbar__row toolbar__row--settings">
+            <fieldset class="segmented" id="sensitivity">
+              <legend class="label" data-i18n="sensitivity">الحساسية</legend>
+              <label
+                ><input type="radio" name="sensitivity" value="low" /><span data-i18n="sensitivityLow">منخفضة</span></label
+              >
+              <label
+                ><input type="radio" name="sensitivity" value="normal" /><span data-i18n="sensitivityNormal"
+                  >متوسطة</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="sensitivity" value="high" /><span data-i18n="sensitivityHigh"
+                  >عالية</span
+                ></label
+              >
+            </fieldset>
+            <fieldset class="segmented" id="sound">
+              <legend class="label" data-i18n="sound">تنبيهات صوتية</legend>
+              <label><input type="radio" name="sound" value="on" /><span data-i18n="soundOn">مفعّلة</span></label>
+              <label><input type="radio" name="sound" value="off" /><span data-i18n="soundOff">معطّلة</span></label>
+            </fieldset>
+          </div>
+          <div class="toolbar__row toolbar__switches">
+            <!-- One switch per check; data-issue matches the Issue type and wires it up in main.ts. -->
+            <label class="switch">
+              <input type="checkbox" data-issue="tooClose" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueTooClose">قريب جدًا من الشاشة</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="headDown" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueHeadDown">الرأس منخفض</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="headTilt" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueHeadTilt">إمالة الرأس</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="headForward" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueHeadForward">الرأس مائل للأمام</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="slouch" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueSlouch">انحناء الظهر</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="shrug" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueShrug">الكتفان مرتفعان</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="sideLean" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="issueSideLean">ميل الجسم جانبًا</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="blink" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="eyeCare">تذكير بالرمش</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="sitting" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="sittingReminder">تذكير بالجلوس</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" data-issue="lookAway" checked />
+              <span class="switch__track" aria-hidden="true"></span>
+              <span data-i18n="lookAwayReminder">تذكير بالنظر بعيدًا</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="faq" data-i18n-aria="faqTitle">
+          <div class="label" data-i18n="faqTitle">الأسئلة الشائعة</div>
+          <details class="faq__item">
+            <summary data-i18n="faqLookAwayQ">لماذا النظر بعيدًا كل 20 دقيقة؟</summary>
+            <p data-i18n="faqLookAwayA"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faqSittingQ">لماذا لا نجلس لساعات؟</summary>
+            <p data-i18n="faqSittingA"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faqBlinkQ">لماذا نرمش أكثر؟</summary>
+            <p data-i18n="faqBlinkA"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faqTooCloseQ">لماذا لا نبقى قريبًا من الشاشة؟</summary>
+            <p data-i18n="faqTooCloseA"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faqPrivacyQ">هل تُرسل صورة الكاميرا إلى أي مكان؟</summary>
+            <p data-i18n="faqPrivacyA"></p>
+          </details>
+          <details class="faq__item">
+            <summary data-i18n="faqCalibrateQ">لماذا المعايرة أولًا؟</summary>
+            <p data-i18n="faqCalibrateA"></p>
+          </details>
+        </section>
+      </div>
+
+      <div class="side">
+        <section id="panel" class="panel">
+          <!-- Travels with the panel into the floating window, where it washes that window red; hidden on the page. -->
+          <div id="pip-wash" class="alarm-overlay alarm-overlay--pip" aria-hidden="true" style="opacity: 0"></div>
+          <div class="verdict">
+            <span id="verdict-dot" class="verdict__dot verdict__dot--idle" aria-hidden="true"></span>
+            <div class="verdict__text">
+              <div id="status" class="verdict__title">لم يبدأ</div>
+              <div id="fps" class="verdict__meta">بانتظار الكاميرا</div>
+            </div>
+          </div>
+          <div id="issues" class="gauges" data-i18n-aria="checksAria"></div>
+        </section>
+
+        <details class="details">
+          <summary class="label" data-i18n="rawMetrics">البيانات الخام</summary>
+          <div class="table-wrap">
+            <table class="metrics">
+              <colgroup>
+                <col />
+                <col />
+                <col />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th data-i18n="thMetric">المقياس</th>
+                  <th data-i18n="thCurrent">الحالي</th>
+                  <th data-i18n="thBaseline">الأساس</th>
+                  <th data-i18n="thDeviation">الانحراف</th>
+                </tr>
+              </thead>
+              <tbody id="metrics"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <section class="events" data-i18n-aria="eventsAria">
+          <div class="label" data-i18n="events">الأحداث</div>
+          <pre id="log" class="events__log" data-i18n-empty="noEvents" data-empty="لا توجد أحداث بعد"></pre>
+        </section>
+      </div>
+    </main>
+
+    <!-- Inline opacity so the wash never animates in from an unstyled state while the CSS loads. -->
+    <div id="alarm-overlay" class="alarm-overlay" aria-hidden="true" style="opacity: 0"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

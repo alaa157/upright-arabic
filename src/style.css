@@ -1,0 +1,817 @@
+/*
+ * Flat technical layout with precise readouts, square corners, 1px rules instead of
+ * cards. Light by default, dark via `:root.dark` (see theme.ts). Semantic state colors
+ * are separate from the accent.
+ */
+:root {
+  --bg: #fffbf9;
+  --panel: #ffffff;
+  --ink: #0a0a0a;
+  --muted: #737373;
+  --line: #e5e5e5;
+  --accent: #4a71ee;
+  --accent-hover: #365bd4;
+  --accent-ink: #ffffff;
+  --soft: #eaf0ff;
+  --ok: #1f9d55;
+  --warn: #c98a1a;
+  --bad: #d64545;
+  --bad-soft: #fdecec;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  color-scheme: light;
+  font-family: 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:root.dark {
+  --bg: #181613;
+  --panel: #171717;
+  --ink: #fafafa;
+  --muted: #a1a1a1;
+  --line: #282828;
+  --accent: #9bb1ff;
+  --accent-hover: #b6c4ff;
+  --accent-ink: #141b30;
+  --soft: #242e4a;
+  --ok: #4cc47f;
+  --warn: #e0a83a;
+  --bad: #ff6b6b;
+  --bad-soft: #3a1f1f;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible + span,
+input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* ---------- page grid: camera left, everything else right, half and half ---------- */
+.app {
+  max-width: 1120px;
+  margin: auto;
+  padding-block: 0 48px;
+  padding-inline: 4%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 32px;
+  row-gap: 28px;
+  align-items: start;
+}
+
+.masthead {
+  grid-column: 1 / -1;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -1px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand__mark {
+  color: var(--accent);
+  display: block;
+  flex: none;
+}
+.brand__tagline {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-inline-start: 8px;
+}
+.masthead__nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.language-control {
+  display: inline-flex;
+  margin: 0;
+}
+.language-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 32px;
+  padding: 6px 30px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23737373' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 16px;
+  background-position: right 8px center;
+}
+.language-select:hover {
+  border-color: var(--accent);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+/* Square icon button at the right of the masthead: theme toggle. */
+#theme {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#theme svg {
+  display: block;
+}
+#theme:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- camera ---------- */
+.stage-column {
+  position: sticky;
+  top: 20px;
+}
+.stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-width: 100%;
+  background: #000;
+  border: 1px solid var(--line);
+}
+.stage video,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(-1); /* mirror, like a webcam preview */
+}
+.stage video {
+  object-fit: cover;
+}
+.stage__hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #a1a1a1;
+  font-size: 11px;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+.stage__hint[hidden] {
+  display: none;
+}
+/* Alarm banner pinned to the top of the camera view; not mirrored like the video is. */
+.stage__alert {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  background: var(--bad);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.stage__alert[hidden] {
+  display: none;
+}
+.stage__alert--break {
+  background: var(--ok);
+}
+.stage-note {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.stage-column .toolbar {
+  margin-top: 16px;
+}
+
+/* ---------- FAQ: collapsed by default, one rule between items ---------- */
+.faq {
+  margin-top: 28px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.faq__item {
+  border-bottom: 1px solid var(--line);
+}
+.faq__item summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.faq__item summary::-webkit-details-marker {
+  display: none;
+}
+.faq__item summary::before {
+  content: '▸';
+  flex: none;
+  font-size: 10px;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.faq__item[open] summary::before {
+  transform: rotate(90deg);
+}
+.faq__item summary:hover {
+  color: var(--accent);
+}
+.faq__item p {
+  margin-block: 0 14px;
+  margin-inline-start: 20px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+/* ---------- right column ---------- */
+.side {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel {
+  display: grid;
+  gap: 20px;
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.verdict__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--muted);
+}
+.verdict__dot--ok {
+  background: var(--ok);
+}
+.verdict__dot--bad {
+  background: var(--bad);
+}
+.verdict__dot--busy {
+  background: var(--warn);
+}
+.verdict__text {
+  min-width: 0;
+}
+.verdict__title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+}
+.verdict__meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* One gauge per check: name, reading, and a bar showing how close it is to its threshold */
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+.gauge {
+  display: grid;
+  gap: 6px;
+}
+.gauge--muted .gauge__name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.gauge--muted .gauge__fill {
+  background: var(--muted);
+  opacity: 0.4;
+}
+.gauge__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.gauge__name {
+  font-size: 12px;
+}
+.gauge__value {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  direction: ltr;
+  white-space: pre;
+}
+.gauge__bar {
+  height: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.gauge__fill {
+  height: 100%;
+  width: calc(var(--ratio, 0) * 100%);
+  background: var(--accent);
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
+}
+.gauge--warn .gauge__fill {
+  background: var(--warn);
+}
+.gauge--active .gauge__name {
+  color: var(--bad);
+  font-weight: 650;
+}
+.gauge--active .gauge__value {
+  color: var(--bad);
+}
+.gauge--active .gauge__fill {
+  background: var(--bad);
+}
+/* Look-away break: the gauge counts down in green while every other check is paused */
+.gauge--break .gauge__name,
+.gauge--break .gauge__value,
+.gauge--break .gauge__ring-value {
+  color: var(--ok);
+}
+.gauge--break .gauge__name {
+  font-weight: 650;
+}
+.gauge--break .gauge__fill {
+  background: var(--ok);
+}
+.gauge--break .gauge__ring-fill {
+  stroke: var(--ok);
+}
+.gauge--unknown .gauge__name {
+  color: var(--muted);
+}
+.gauge--unknown .gauge__bar {
+  background: repeating-linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px);
+}
+
+/* ---------- PiP window: ten rings in two rows so the panel fits without scrolling ---------- */
+.gauge__ring {
+  display: none;
+}
+.pip .panel {
+  gap: 14px;
+}
+.pip .verdict {
+  padding-bottom: 12px;
+}
+.pip .gauges {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.pip .gauge {
+  justify-items: center;
+  gap: 4px;
+}
+.pip .gauge__bar,
+.pip .gauge__value {
+  display: none;
+}
+.pip .gauge__head {
+  display: block;
+  text-align: center;
+}
+/* Block so the label's line boxes use its own 10px metrics, not the head's */
+.pip .gauge__name {
+  display: block;
+  font-size: 10px;
+  line-height: 1.2;
+}
+/* Ring first, label under it; the value sits in the middle of the ring */
+.pip .gauge__ring {
+  order: -1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.pip .gauge__ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.gauge__ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.gauge__ring-track {
+  stroke: var(--line);
+}
+/* pathLength="100" makes 100 user units one full turn, so the offset is just the percentage left */
+.gauge__ring-fill {
+  stroke: var(--accent);
+  stroke-dasharray: 100px;
+  stroke-dashoffset: calc(100px - var(--ratio, 0) * 100px);
+  transition:
+    stroke-dashoffset 0.25s ease,
+    stroke 0.25s ease;
+}
+.gauge__ring-value {
+  font-family: var(--font-mono);
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+.pip .gauge__ring-value {
+  position: relative;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.gauge--warn .gauge__ring-fill {
+  stroke: var(--warn);
+}
+.gauge--active .gauge__ring-fill {
+  stroke: var(--bad);
+}
+.gauge--active .gauge__ring-value {
+  color: var(--bad);
+}
+.gauge--muted .gauge__ring-fill {
+  stroke: var(--muted);
+  opacity: 0.4;
+}
+.gauge--muted .gauge__ring-value {
+  color: var(--muted);
+}
+.gauge--unknown .gauge__ring-track {
+  stroke-dasharray: 2px 2px;
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: grid;
+  gap: 16px;
+}
+.toolbar__row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.toolbar__row--settings {
+  gap: 20px;
+}
+.toolbar__switches {
+  gap: 20px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 0;
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.segmented legend {
+  float: inline-start;
+}
+.segmented label {
+  position: relative;
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+.segmented span {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+.segmented label + label {
+  margin-inline-start: -12px;
+}
+.segmented input:checked + span {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.switch__track {
+  width: 30px;
+  height: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  position: relative;
+}
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 10px;
+  height: 10px;
+  background: var(--muted);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+.switch input:checked + .switch__track {
+  border-color: var(--accent);
+}
+.switch input:checked + .switch__track::after {
+  transform: translateX(14px);
+  background: var(--accent);
+}
+.switch input:checked ~ span {
+  color: var(--ink);
+}
+
+/* ---------- raw metrics ---------- */
+.details {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.details summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary::before {
+  content: '▸';
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+.details[open] summary::before {
+  transform: rotate(90deg);
+}
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.metrics {
+  width: 100%;
+  table-layout: fixed; /* fixed columns + monospace digits: values change without the layout shifting */
+  border-collapse: collapse;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.metrics col:first-child {
+  width: 34%;
+}
+.metrics th,
+.metrics td {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.metrics th {
+  text-align: start;
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 1px;
+  font-size: 10px;
+}
+.metrics td {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.metrics td:first-child {
+  color: var(--muted);
+}
+.metrics td:not(:first-child),
+.metrics th:not(:first-child) {
+  text-align: right;
+}
+.metrics td:not(:first-child) {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+.metrics tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- events ---------- */
+.events {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  gap: 10px;
+}
+.events__log {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 12px;
+}
+.events__log:empty::before {
+  content: attr(data-empty);
+}
+
+/* Full-screen red wash; opacity is driven by alarm severity. */
+.alarm-overlay {
+  position: fixed;
+  inset: 0;
+  background: #ff1e1e;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  z-index: 10;
+}
+/* The panel's own wash only shows in the floating window; on the page it would double the page wash. */
+.alarm-overlay--pip {
+  display: none;
+}
+.pip .alarm-overlay--pip {
+  display: block;
+}
+
+/* ---------- RTL overrides: mirror direction-aware UI while keeping readouts LTR ---------- */
+[dir='rtl'] .language-select {
+  padding: 6px 10px 6px 30px;
+  background-position: left 8px center;
+}
+[dir='rtl'] .switch input:checked + .switch__track::after {
+  transform: translateX(-14px);
+}
+[dir='rtl'] .metrics td:not(:first-child),
+[dir='rtl'] .metrics th:not(:first-child) {
+  text-align: left;
+}
+[dir='rtl'] .faq__item summary::before,
+[dir='rtl'] .details summary::before {
+  content: '◂';
+}
+[dir='rtl'] .faq__item[open] summary::before,
+[dir='rtl'] .details[open] summary::before {
+  transform: rotate(-90deg);
+}
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+    padding-inline: 5%;
+    row-gap: 24px;
+  }
+  .masthead {
+    height: auto;
+    min-height: 64px;
+    padding-block: 12px;
+    flex-wrap: wrap;
+  }
+  .brand__tagline {
+    display: none;
+  }
+  /* Single column: the left column's children become grid items so the FAQ can sink to the end. */
+  .stage-column {
+    position: static;
+    display: contents;
+  }
+  .faq {
+    order: 10;
+    margin-top: 0;
+  }
+  .gauges {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge__fill,
+  .gauge__ring-fill,
+  .switch__track::after,
+  .alarm-overlay,
+  .details summary::before {
+    transition: none;
+  }
+}
