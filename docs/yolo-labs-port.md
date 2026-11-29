@@ -9,22 +9,24 @@ browser camera -> canvas JPEG -> POST /detect -> Flask + yolov8n-pose.pt
     -> 17 COCO keypoints JSON -> metrics.ts -> judge.ts -> same Arabic RTL UI
 ```
 
-The Arabic UI, i18n table (109 keys), CSS, alerts, gauges, calibration state and
-Kaggle tunnel all stay. Only the perception layer changes.
+The Arabic UI, i18n table (109 keys), CSS, alerts, gauges and calibration flow stay.
+The perception layer now runs through the local Flask/YOLO service; browser frames are
+sent to that service rather than processed with MediaPipe in the browser.
 
 ## Files that change
 
-- `src/landmarkers.ts` — replace MediaPipe Face/Pose Landmarker with a POST detector.
-- `src/metrics.ts` — rewrite around COCO-17 indices (0 nose, 1/2 eyes, 3/4 ears, 5/6 shoulders).
-- `src/types.ts`, `src/overlay.ts` — adapt landmark and overlay shapes.
-- `src/main.ts` — rewire `tick()` and remove blink-rate gating.
-- `src/config.ts` — retune thresholds.
-- new Flask `server.py` with `/detect` and pandas CSV logging.
+- `src/landmarkers.ts` — offscreen 640 px JPEG capture, `/healthz` readiness check and `/detect` POST.
+- `src/metrics.ts` — COCO-17 metrics (0 nose, 1/2 eyes, 3/4 ears, 5/6 shoulders).
+- `src/types.ts`, `src/overlay.ts` — YOLO keypoint and skeleton types.
+- `src/main.ts` — non-blocking 120 ms UI tick; displays server inference FPS.
+- `src/calibration.ts`, `src/signals.ts` — nullable pitch when the head/shoulder proxy is unavailable.
+- `vite.config.ts` — dev proxy for `/detect` and `/healthz` to the local Flask service.
+- `server.py` — Flask `/detect` and pandas CSV logging (issue 2).
 
-## Files that do NOT change
+## Files that remain unchanged
 
-`judge.ts`, `calibration.ts`, `alerts.ts`, `ui.ts`, `i18n.ts`, `style.css`,
-`storage.ts`, `theme.ts`, `pip.ts`, `signals.ts`, `camera.ts`, `index.html`.
+`judge.ts`, `alerts.ts`, `ui.ts`, `i18n.ts`, `style.css`, `storage.ts`, `theme.ts`,
+`pip.ts`, `camera.ts`, and `index.html`.
 
 ## Check mapping
 
@@ -78,5 +80,39 @@ instead of inventing a value.
   result with `cached: true`. `fps` is the rate of fresh inferences only.
 - `logs/session-<timestamp>.csv` gets one row per request: `frame, t_s, fps, confidence, bbox, keypoints, alert`.
 
-Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU
-such as Kaggle's, so thresholds and dwell times in issue 7 should be tuned against real Kaggle frame rates.
+Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU such as Kaggle's. Thresholds and dwell times in issue 7
+remain provisional and should be tuned against real Kaggle frame rates.
+
+## Browser transport (issue 3)
+
+On start, the browser checks `GET /healthz` and refuses to begin if `model_loaded` is false.
+Each 120 ms UI tick returns the latest successful server response immediately while a background
+request captures the current video into an unattached canvas. The longest frame edge is capped
+at 640 px, encoded with `toDataURL('image/jpeg', 0.7)`, and POSTed as a raw `image/jpeg` body
+to `/detect`. Only one request is in flight at a time. A successful result is reused between
+requests for up to three seconds; failed uploads never overwrite a good result.
+
+The COCO-17 coordinates are scaled back to the video size before metrics/overlay use. The
+backend-reported inference FPS is shown in the UI. Run `pnpm build` for the production bundle;
+run `python server.py` to serve the bundle and same-origin detector API. For Vite development,
+run the backend on port 8000 and start `pnpm dev` separately.
+
+## COCO-17 metrics (issue 4)
+
+`computeMetrics` maps the model's 17 points into the camera video's pixel space. Eye distance
+(1/2) supplies `ipd` and roll; ears (3/4), shoulders (5/6) and nose (0) supply the calibrated
+head/shoulder proxies; shoulders also provide width, tilt, midline, torso ratio, lateral offset
+and head-forward ratio. Hip points (11/12) and the remaining body points are preserved in the
+17-point array for the overlay. `faceHeight` uses nose-to-shoulder-midpoint distance, with a
+face-only fallback when shoulders are not visible. Blink remains unavailable (`eyeClosed: null`).
+
+Points below 0.5 confidence, non-finite points, and points outside the submitted frame are treated
+as missing. Missing face anchors produce no frame metrics; missing shoulders disable shoulder
+signals; missing ears make the head-down proxy `null` rather than substituting a fabricated angle.
+The head-down proxy uses `atan2` over the nose-to-ear vertical offset and ear-to-shoulder
+distance, so it is bounded and can be compared with the per-user calibration baseline.
+
+Run `pnpm test:metrics` for the COCO index mapping, scale invariance, finite portable posture
+signals, confidence/frame-boundary handling, missing-landmark fallbacks, and empty-frame cases.
+These are deterministic synthetic-frame tests; verification against live YOLO output should be
+performed with the real Flask backend and camera before merging.

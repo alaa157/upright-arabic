@@ -4,8 +4,12 @@ import type { FrameMetrics, Point, Verdict } from './types';
 const COLOR_OK = '#3ddc84';
 const COLOR_BAD = '#ff4d4f';
 const COLOR_MUTED = '#8a90a2';
+const EDGES: ReadonlyArray<readonly [number, number]> = [
+  [0, 1], [0, 2], [1, 3], [2, 4], [5, 6], [5, 7], [7, 9],
+  [6, 8], [8, 10], [5, 11], [6, 12], [11, 12], [11, 13],
+  [13, 15], [12, 14], [14, 16],
+];
 
-/** Draws the handful of key points we actually use, so the user can see what the detector sees. */
 export class Overlay {
   private readonly ctx: CanvasRenderingContext2D;
 
@@ -25,43 +29,18 @@ export class Overlay {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!metrics) return;
 
-    const { leftIris, rightIris, forehead, chin, ears, shoulders } = metrics.points;
-    const issues = verdict?.issues;
-    const eyeColor = issues?.tooClose.active || issues?.headTilt.active || issues?.blink.active ? COLOR_BAD : COLOR_OK;
-    const headColor = issues?.headDown.active ? COLOR_BAD : COLOR_OK;
-    const shoulderColor =
-      issues?.slouch.active || issues?.shrug.active || issues?.sideLean.active || issues?.headForward.active
-        ? COLOR_BAD
-        : COLOR_OK;
-
+    const hasAlarm = verdict ? Object.values(verdict.issues).some((issue) => issue.active) : false;
+    const color = hasAlarm ? COLOR_BAD : COLOR_OK;
     ctx.lineWidth = 2;
-
-    // Eye line: distance (length) and head roll (angle).
-    this.line(leftIris, rightIris, eyeColor);
-    this.dot(leftIris, eyeColor);
-    this.dot(rightIris, eyeColor);
-
-    // Forehead-chin axis: head pitch.
-    this.line(forehead, chin, headColor);
-    this.dot(forehead, headColor);
-    this.dot(chin, headColor);
-
-    // Shoulder line: slouch, shrug, side lean and forward head. Ears are the head reference.
-    if (shoulders) {
-      const [left, right] = shoulders;
-      this.line(left, right, shoulderColor);
-      this.dot(left, shoulderColor);
-      this.dot(right, shoulderColor);
-      if (ears) {
-        this.dot(ears[0], shoulderColor);
-        this.dot(ears[1], shoulderColor);
-      }
-    } else {
-      this.note(t('shouldersHidden'));
+    for (const [from, to] of EDGES) {
+      const a = metrics.points[from];
+      const b = metrics.points[to];
+      if (a && b) this.line(a, b, color);
     }
+    for (const point of metrics.points) if (point) this.dot(point, color);
+    if (!metrics.points[5] || !metrics.points[6]) this.note(t('shouldersHidden'));
   }
 
-  /** Canvas is mirrored via CSS; flip text back so it reads normally. */
   private note(text: string): void {
     const { ctx, canvas } = this;
     ctx.save();
@@ -73,10 +52,10 @@ export class Overlay {
     ctx.restore();
   }
 
-  private dot(p: Point, color: string): void {
+  private dot(point: Point, color: string): void {
     this.ctx.fillStyle = color;
     this.ctx.beginPath();
-    this.ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    this.ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
     this.ctx.fill();
   }
 

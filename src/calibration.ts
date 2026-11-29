@@ -10,14 +10,10 @@ function median(values: number[]): number {
   return sorted.length % 2 === 0 && lower !== undefined ? (lower + upper) / 2 : upper;
 }
 
-/** Collects metrics for a fixed window while the user sits upright, then reduces them to a baseline. */
 export class Calibrator {
   private readonly samples: FrameMetrics[] = [];
 
-  constructor(
-    private readonly startedAt: number,
-    private readonly durationMs: number,
-  ) {}
+  constructor(private readonly startedAt: number, private readonly durationMs: number) {}
 
   add(metrics: FrameMetrics | null): void {
     if (metrics) this.samples.push(metrics);
@@ -31,34 +27,32 @@ export class Calibrator {
     return now - this.startedAt >= this.durationMs;
   }
 
-  /** Median is used so a blink or a brief head turn does not skew the baseline. */
   finish(): Baseline | null {
     if (this.samples.length < CALIBRATION_MIN_SAMPLES) return null;
-    const allShoulders = this.samples.flatMap((s) => (s.shoulders ? [s.shoulders] : []));
-    // Only trust the shoulder signals if they were visible for most of the window, and keep the
-    // head reference (ears or nose) that the majority of samples used.
-    const earCount = allShoulders.filter((s) => s.usesEars).length;
+    const allShoulders = this.samples.flatMap((sample) => (sample.shoulders ? [sample.shoulders] : []));
+    const earCount = allShoulders.filter((shoulder) => shoulder.usesEars).length;
     const usesEars = earCount >= allShoulders.length / 2;
-    const withShoulders = allShoulders.filter((s) => s.usesEars === usesEars);
+    const withShoulders = allShoulders.filter((shoulder) => shoulder.usesEars === usesEars);
     const shoulders: ShoulderMetrics | null =
       withShoulders.length >= this.samples.length / 2
         ? {
-            width: median(withShoulders.map((s) => s.width)),
-            tilt: median(withShoulders.map((s) => s.tilt)),
-            midY: median(withShoulders.map((s) => s.midY)),
-            torsoRatio: median(withShoulders.map((s) => s.torsoRatio)),
-            headY: median(withShoulders.map((s) => s.headY)),
+            width: median(withShoulders.map((shoulder) => shoulder.width)),
+            tilt: median(withShoulders.map((shoulder) => shoulder.tilt)),
+            midY: median(withShoulders.map((shoulder) => shoulder.midY)),
+            torsoRatio: median(withShoulders.map((shoulder) => shoulder.torsoRatio)),
+            headY: median(withShoulders.map((shoulder) => shoulder.headY)),
             usesEars,
-            lateral: median(withShoulders.map((s) => s.lateral)),
-            headForward: median(withShoulders.map((s) => s.headForward)),
+            lateral: median(withShoulders.map((shoulder) => shoulder.lateral)),
+            headForward: median(withShoulders.map((shoulder) => shoulder.headForward)),
           }
         : null;
+    const pitchSamples = this.samples.flatMap((sample) => (sample.pitch === null ? [] : [sample.pitch]));
     return {
-      ipd: median(this.samples.map((s) => s.ipd)),
-      pitch: median(this.samples.map((s) => s.pitch)),
-      roll: median(this.samples.map((s) => s.roll)),
-      noseY: median(this.samples.map((s) => s.noseY)),
-      faceHeight: median(this.samples.map((s) => s.faceHeight)),
+      ipd: median(this.samples.map((sample) => sample.ipd)),
+      pitch: pitchSamples.length ? median(pitchSamples) : null,
+      roll: median(this.samples.map((sample) => sample.roll)),
+      noseY: median(this.samples.map((sample) => sample.noseY)),
+      faceHeight: median(this.samples.map((sample) => sample.faceHeight)),
       shoulders,
       createdAt: Date.now(),
     };
@@ -84,33 +78,19 @@ export function loadBaseline(): Baseline | null {
   }
 }
 
-const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 function isShoulderMetrics(value: unknown): value is ShoulderMetrics {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  return (
-    isNum(v.width) &&
-    isNum(v.tilt) &&
-    isNum(v.midY) &&
-    isNum(v.torsoRatio) &&
-    isNum(v.headY) &&
-    typeof v.usesEars === 'boolean' &&
-    isNum(v.lateral) &&
-    isNum(v.headForward)
-  );
+  return isNum(v.width) && isNum(v.tilt) && isNum(v.midY) && isNum(v.torsoRatio) &&
+    isNum(v.headY) && typeof v.usesEars === 'boolean' && isNum(v.lateral) && isNum(v.headForward);
 }
 
 function isBaseline(value: unknown): value is Baseline {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  return (
-    isNum(v.ipd) &&
-    isNum(v.pitch) &&
-    isNum(v.roll) &&
-    isNum(v.noseY) &&
-    isNum(v.faceHeight) &&
-    (v.shoulders === null || isShoulderMetrics(v.shoulders)) &&
-    isNum(v.createdAt)
-  );
+  return isNum(v.ipd) && (v.pitch === null || isNum(v.pitch)) && isNum(v.roll) &&
+    isNum(v.noseY) && isNum(v.faceHeight) &&
+    (v.shoulders === null || isShoulderMetrics(v.shoulders)) && isNum(v.createdAt);
 }

@@ -1,19 +1,21 @@
-import type { Classifications, Matrix, NormalizedLandmark } from '@mediapipe/tasks-vision';
-import { HEAD_PITCH_SIGN } from './config';
 import type { RawDetection } from './landmarkers';
 import type { FrameMetrics, Point, ShoulderMetrics } from './types';
 
-// Face Landmarker (478 points): 468-472 left iris, 473-477 right iris.
-const FACE = { forehead: 10, chin: 152, noseTip: 1, leftIris: 468, rightIris: 473 } as const;
-// Pose Landmarker (33 points).
-const POSE = { leftEar: 7, rightEar: 8, leftShoulder: 11, rightShoulder: 12 } as const;
+const COCO = {
+  nose: 0,
+  leftEye: 1,
+  rightEye: 2,
+  leftEar: 3,
+  rightEar: 4,
+  leftShoulder: 5,
+  rightShoulder: 6,
+  leftHip: 11,
+  rightHip: 12,
+} as const;
 
-const MIN_VISIBILITY = 0.5;
+const MIN_CONFIDENCE = 0.5;
+const MIN_LANDMARK_DISTANCE_PX = 1;
 const RAD_TO_DEG = 180 / Math.PI;
-
-function toPx(landmark: NormalizedLandmark, width: number, height: number): Point {
-  return { x: landmark.x * width, y: landmark.y * height };
-}
 
 function dist(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -23,11 +25,7 @@ function mid(a: Point, b: Point): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-/**
- * Tilt of the line a→b in degrees, −90..90. Uses atan rather than atan2 so the result does not
- * depend on which end is "left": a line near horizontal reads near 0 whichever way round the
- * points come, instead of jumping between +180 and −180.
- */
+/** Tilt of a line, bounded to −90..90 regardless of point ordering. */
 function lineTiltDeg(a: Point, b: Point): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -35,76 +33,52 @@ function lineTiltDeg(a: Point, b: Point): number {
   return Math.atan(dy / dx) * RAD_TO_DEG;
 }
 
-function isVisible(landmark: NormalizedLandmark): boolean {
-  return (landmark.visibility ?? 1) >= MIN_VISIBILITY;
-}
-
-/**
- * Head pitch from the facial transformation matrix (face-local -> metric camera space).
- * The packed data is column-major, so column 1 (indices 4..7) is the face's "up" axis
- * expressed in camera space (x right, y up, z toward the viewer). Looking down tips that
- * axis toward the camera, giving a positive z component.
- */
-function pitchFromMatrix(matrix: Matrix | undefined): number | null {
-  if (!matrix || matrix.rows !== 4 || matrix.columns !== 4) return null;
-  const upY = matrix.data[5];
-  const upZ = matrix.data[6];
-  if (upY === undefined || upZ === undefined) return null;
-  return HEAD_PITCH_SIGN * Math.atan2(upZ, upY) * RAD_TO_DEG;
-}
-
-/** Fallback pitch from mesh depth: forehead closer than chin means looking down. */
-function pitchFromMesh(forehead: NormalizedLandmark, chin: NormalizedLandmark, width: number, height: number): number {
-  const dz = (chin.z - forehead.z) * width;
-  const dy = (chin.y - forehead.y) * height;
-  return Math.atan2(dz, dy) * RAD_TO_DEG;
-}
-
-/** Mean of the two eye-blink blendshapes, or null when blendshapes were not produced. */
-function eyeClosure(blendshapes: Classifications | undefined): number | null {
-  if (!blendshapes) return null;
-  let sum = 0;
-  let count = 0;
-  for (const category of blendshapes.categories) {
-    if (category.categoryName === 'eyeBlinkLeft' || category.categoryName === 'eyeBlinkRight') {
-      sum += category.score;
-      count += 1;
-    }
+/** A COCO point is usable only when confidence and coordinates are valid for this JPEG. */
+function toPoint(
+  raw: RawDetection,
+  index: number,
+  width: number,
+  height: number,
+): Point | null {
+  const landmark = raw.keypoints[index];
+  if (
+    !landmark ||
+    !Number.isFinite(landmark[0]) ||
+    !Number.isFinite(landmark[1]) ||
+    !Number.isFinite(landmark[2]) ||
+    landmark[2] < MIN_CONFIDENCE ||
+    landmark[2] > 1 ||
+    landmark[0] < 0 ||
+    landmark[0] > raw.width ||
+    landmark[1] < 0 ||
+    landmark[1] > raw.height
+  ) {
+    return null;
   }
-  return count === 0 ? null : sum / count;
+
+  return {
+    x: (landmark[0] / raw.width) * width,
+    y: (landmark[1] / raw.height) * height,
+  };
 }
 
 function shoulderMetrics(
-  raw: RawDetection,
   nose: Point,
   ipd: number,
-  width: number,
-  height: number,
-): { metrics: ShoulderMetrics; shoulders: [Point, Point]; ears: [Point, Point] | null } | null {
-  const pose = raw.pose.landmarks[0];
-  if (!pose) return null;
-  const left = pose[POSE.leftShoulder];
-  const right = pose[POSE.rightShoulder];
-  if (!left || !right || !isVisible(left) || !isVisible(right)) return null;
+  leftShoulder: Point,
+  rightShoulder: Point,
+  ears: [Point, Point] | null,
+): { metrics: ShoulderMetrics; shoulders: [Point, Point] } | null {
+  const shoulderWidth = dist(leftShoulder, rightShoulder);
+  if (shoulderWidth <= MIN_LANDMARK_DISTANCE_PX) return null;
 
-  const leftPx = toPx(left, width, height);
-  const rightPx = toPx(right, width, height);
-  const shoulderWidth = dist(leftPx, rightPx);
-  if (shoulderWidth <= 1) return null;
-  const shoulderMid = mid(leftPx, rightPx);
-
-  const leftEar = pose[POSE.leftEar];
-  const rightEar = pose[POSE.rightEar];
-  const ears: [Point, Point] | null =
-    leftEar && rightEar && isVisible(leftEar) && isVisible(rightEar)
-      ? [toPx(leftEar, width, height), toPx(rightEar, width, height)]
-      : null;
+  const shoulderMid = mid(leftShoulder, rightShoulder);
   const head = ears ? mid(ears[0], ears[1]) : nose;
 
   return {
     metrics: {
       width: shoulderWidth,
-      tilt: lineTiltDeg(leftPx, rightPx),
+      tilt: lineTiltDeg(leftShoulder, rightShoulder),
       midY: shoulderMid.y,
       torsoRatio: (shoulderMid.y - head.y) / shoulderWidth,
       headY: head.y,
@@ -112,53 +86,80 @@ function shoulderMetrics(
       lateral: (nose.x - shoulderMid.x) / shoulderWidth,
       headForward: ipd / shoulderWidth,
     },
-    shoulders: [leftPx, rightPx],
-    ears,
+    shoulders: [leftShoulder, rightShoulder],
   };
 }
 
 /**
- * Turns raw landmarks into a few scale-free numbers. Everything is later compared
- * against a per-user baseline, so camera angle and seating height cancel out.
- * Returns null when no face is in frame.
+ * Extract posture measurements from YOLO's 17 COCO keypoints.
+ * Indices 11/12 (hips) and all limb points are preserved in points for the body overlay.
+ * Returned coordinates are scaled back to the actual video size.
  */
 export function computeMetrics(raw: RawDetection, width: number, height: number): FrameMetrics | null {
-  const face = raw.face.faceLandmarks[0];
-  if (!face) return null;
+  if (
+    !raw.keypoints.length ||
+    !Number.isFinite(raw.width) ||
+    !Number.isFinite(raw.height) ||
+    raw.width <= 0 ||
+    raw.height <= 0 ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    return null;
+  }
 
-  const forehead = face[FACE.forehead];
-  const chin = face[FACE.chin];
-  const noseTip = face[FACE.noseTip];
-  const leftIris = face[FACE.leftIris];
-  const rightIris = face[FACE.rightIris];
-  if (!forehead || !chin || !noseTip || !leftIris || !rightIris) return null;
+  const points = Array.from({ length: 17 }, (_, index) => toPoint(raw, index, width, height));
+  const nose = points[COCO.nose];
+  const leftEye = points[COCO.leftEye];
+  const rightEye = points[COCO.rightEye];
+  if (!nose || !leftEye || !rightEye) return null;
 
-  const foreheadPx = toPx(forehead, width, height);
-  const chinPx = toPx(chin, width, height);
-  const nosePx = toPx(noseTip, width, height);
-  const leftIrisPx = toPx(leftIris, width, height);
-  const rightIrisPx = toPx(rightIris, width, height);
+  const ipd = dist(leftEye, rightEye);
+  if (ipd <= MIN_LANDMARK_DISTANCE_PX) return null;
 
-  const ipd = dist(leftIrisPx, rightIrisPx);
+  const leftEar = points[COCO.leftEar];
+  const rightEar = points[COCO.rightEar];
+  const ears: [Point, Point] | null = leftEar && rightEar ? [leftEar, rightEar] : null;
+
+  const leftShoulder = points[COCO.leftShoulder];
+  const rightShoulder = points[COCO.rightShoulder];
+  const shoulders =
+    leftShoulder && rightShoulder
+      ? shoulderMetrics(nose, ipd, leftShoulder, rightShoulder, ears)
+      : null;
+
+  const earMid = ears ? mid(ears[0], ears[1]) : null;
+  const shoulderMid = shoulders
+    ? mid(shoulders.shoulders[0], shoulders.shoulders[1])
+    : null;
+
+  // The nose's vertical offset from the ear midpoint, relative to the ear-to-shoulder
+  // distance, is the 2D head-down proxy. atan2 keeps it bounded and baseline-calibratable.
+  const earToShoulder = earMid && shoulderMid ? dist(earMid, shoulderMid) : 0;
   const pitch =
-    pitchFromMatrix(raw.face.facialTransformationMatrixes[0]) ?? pitchFromMesh(forehead, chin, width, height);
-  const shoulders = shoulderMetrics(raw, nosePx, ipd, width, height);
+    earMid && earToShoulder > MIN_LANDMARK_DISTANCE_PX
+      ? Math.atan2(nose.y - earMid.y, earToShoulder) * RAD_TO_DEG
+      : null;
+
+  // Use the nose-to-shoulder distance when available; otherwise use a conservative face proxy.
+  const eyeMid = mid(leftEye, rightEye);
+  const faceHeight = shoulderMid
+    ? dist(nose, shoulderMid)
+    : earMid
+      ? dist(nose, earMid) * 2
+      : dist(nose, eyeMid) * 2;
+  if (!Number.isFinite(faceHeight) || faceHeight <= MIN_LANDMARK_DISTANCE_PX) return null;
 
   return {
     ipd,
     pitch,
-    roll: lineTiltDeg(leftIrisPx, rightIrisPx),
-    noseY: nosePx.y,
-    faceHeight: dist(foreheadPx, chinPx),
-    eyeClosed: eyeClosure(raw.face.faceBlendshapes[0]),
+    roll: lineTiltDeg(leftEye, rightEye),
+    noseY: nose.y,
+    faceHeight,
+    eyeClosed: null,
     shoulders: shoulders?.metrics ?? null,
-    points: {
-      leftIris: leftIrisPx,
-      rightIris: rightIrisPx,
-      forehead: foreheadPx,
-      chin: chinPx,
-      ears: shoulders?.ears ?? null,
-      shoulders: shoulders?.shoulders ?? null,
-    },
+    points,
   };
 }
