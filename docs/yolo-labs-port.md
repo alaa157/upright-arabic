@@ -131,3 +131,18 @@ Run `pnpm test` for both the COCO metric checks and the canvas-overlay regressio
 overlay tests exercise the real `Overlay` implementation with a recording canvas, covering the
 complete 16-edge skeleton, missing points, missing shoulders, alarm coloring, and clearing an
 empty frame.
+
+## Session tick integration (issue 6)
+
+`main.ts`'s 120 ms `tick()` reads the most recent successful detector result synchronously from
+`Landmarkers.detect(video)`. It does not pass MediaPipe timestamps or gate processing on blink
+frame rate. The remaining flow is preserved: calibration collects metrics, `PostureJudge.update`
+handles posture and break state, the overlay/gauges/metrics render, and alert/log transitions are
+updated. The FPS label uses the backend's throttled inference rate (`raw.fps`), not the UI timer rate.
+
+Run `pnpm test:e2e` with Chromium available (`pnpm exec playwright install chromium`, or set
+`CHROME_PATH` to an installed Chrome executable). The browser test starts Vite, supplies a fake
+camera, and mocks the YOLO API. It verifies JPEG frame POSTs, the detector FPS label, calibration,
+pause/camera release, resume, and the break countdown advancing. The 20-minute screen-time and
+20-second break constants are shortened only in the test's intercepted config response; production
+settings are unchanged.

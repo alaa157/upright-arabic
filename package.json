@@ -11,9 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test:metrics": "node --experimental-strip-types --test tests/metrics.test.mjs",
     "test:overlay": "node --experimental-strip-types --test tests/overlay.test.mjs",
-    "test": "pnpm test:metrics && pnpm test:overlay"
+    "test": "pnpm test:metrics && pnpm test:overlay",
+    "test:e2e": "node --test tests/main-flow.e2e.mjs"
   },
   "devDependencies": {
+    "playwright": "1.64.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.0"
   }
