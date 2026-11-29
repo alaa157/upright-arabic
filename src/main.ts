@@ -2,7 +2,7 @@ import './style.css';
 import { Alerter } from './alerts';
 import { Calibrator, loadBaseline, saveBaseline } from './calibration';
 import { openCamera, requestWakeLock } from './camera';
-import { BLINK_MIN_FPS, CALIBRATION_MS, RULES, TICK_MS } from './config';
+import { CALIBRATION_MS, RULES, TICK_MS } from './config';
 import { applyStaticStrings, t } from './i18n';
 import { PostureJudge } from './judge';
 import { Landmarkers } from './landmarkers';
@@ -51,20 +51,15 @@ let stream: MediaStream | null = null;
 let timer: number | null = null;
 let lastVerdictAlarm = false;
 let lastVerdictBreak = false;
-let lastTimestamp = 0;
-let frameCount = 0;
-let fpsWindowStart = performance.now();
-let currentFps = 0;
+let lastDetectorError: string | null = null;
 
 const running = (): boolean => timer !== null;
 
-/** The primary button is Start before the first run, then toggles between Pause and Resume. */
 function updateStartButton(): void {
   els.start.dataset.i18n = running() ? 'btnPause' : landmarkers ? 'btnResume' : 'btnStart';
   els.start.textContent = t(els.start.dataset.i18n as 'btnPause' | 'btnResume' | 'btnStart');
 }
 
-/** Everything with translatable text that is rendered from JS rather than the HTML. */
 function applyLocale(): void {
   applyStaticStrings();
   buildGauges(els.issues);
@@ -79,7 +74,6 @@ function applyLocale(): void {
   }
 }
 
-/** Mutes or unmutes one check and keeps every control that shows it in sync. */
 function setMuted(issue: Issue, isMuted: boolean): void {
   if (isMuted) muted.add(issue);
   else muted.delete(issue);
@@ -108,11 +102,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** First run: open the camera, load the models, start the loop. Later runs only reopen the camera. */
+/** Open the camera, verify the YOLO server, then start the non-blocking UI loop. */
 async function start(): Promise<void> {
   els.start.disabled = true;
   try {
-    // Both must happen inside the click handler to count as a user gesture.
     alerter.enableAudio();
     void alerter.requestNotificationPermission();
 
@@ -125,13 +118,15 @@ async function start(): Promise<void> {
 
     const firstRun = landmarkers === null;
     if (firstRun) {
-      landmarkers = await Landmarkers.load((delegate) => setVerdict(els, 'busy', t('loadingModel', { delegate })));
+      landmarkers = await Landmarkers.load(() =>
+        setVerdict(els, 'busy', t('loadingModel', { delegate: 'YOLO server' })),
+      );
       appendLog(els.log, t('modelLoaded', { delegate: landmarkers.delegate }));
     } else {
-      // Dwell timers must not count the pause as elapsed time.
       if (baseline) judge = createJudge(baseline);
       appendLog(els.log, t('resumedLog'));
     }
+    lastDetectorError = null;
     await requestWakeLock();
 
     timer = window.setInterval(tick, TICK_MS);
@@ -139,6 +134,10 @@ async function start(): Promise<void> {
     els.pip.disabled = !isPipSupported();
     setVerdict(els, judge ? 'ok' : 'busy', judge ? t('runningPrevious') : t('runningCalibrate'));
   } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    stream = null;
+    els.video.srcObject = null;
+    els.stageHint.hidden = false;
     setVerdict(els, 'bad', t('startFailed', { error: errorMessage(error) }));
   } finally {
     els.start.disabled = false;
@@ -146,7 +145,6 @@ async function start(): Promise<void> {
   }
 }
 
-/** Stops detection and releases the camera; models stay loaded for a quick resume. */
 function pause(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
@@ -172,18 +170,22 @@ function pause(): void {
 function tick(): void {
   if (!landmarkers || els.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
 
-  // MediaPipe requires strictly increasing timestamps.
-  let now = performance.now();
-  if (now <= lastTimestamp) now = lastTimestamp + 1;
-  lastTimestamp = now;
+  // Returns the last successful frame immediately and uploads the next JPEG in the background.
+  const raw = landmarkers.detect(els.video);
+  if (!raw) {
+    const error = landmarkers.lastError;
+    if (error && error !== lastDetectorError) {
+      lastDetectorError = error;
+      setVerdict(els, 'bad', t('startFailed', { error }));
+      appendLog(els.log, error);
+    }
+    return;
+  }
+  if (landmarkers.lastError === null) lastDetectorError = null;
 
-  const raw = landmarkers.detect(els.video, now);
+  const now = performance.now();
   const metrics = computeMetrics(raw, els.video.videoWidth, els.video.videoHeight);
-  trackFps(now);
-  // Blinks last ~150 ms; at throttled frame rates they are missed, which would read as staring.
-  // Go by the measured rate, not document.hidden: a hidden tab with the floating window open
-  // still runs at full speed, and blink detection should keep working there.
-  if (metrics && currentFps < BLINK_MIN_FPS) metrics.eyeClosed = null;
+  els.fps.textContent = raw.fps.toFixed(1).padStart(4, ' ') + ' fps · YOLO';
 
   if (calibrator) {
     calibrator.add(metrics);
@@ -202,7 +204,6 @@ function tick(): void {
   const inBreak = verdict.breakLeftMs !== null;
   const message = inBreak ? t('lookAwayBreak', { seconds: breakSecondsLeft(verdict) }) : describeVerdict(verdict);
   alerter.apply(verdict, message, now);
-  // Banner over the camera so the active check (or the break countdown) can be read at a glance.
   els.stageAlert.hidden = !verdict.alarm && !inBreak;
   els.stageAlert.classList.toggle('stage__alert--break', inBreak);
   if (!els.stageAlert.hidden && els.stageAlert.textContent !== message) els.stageAlert.textContent = message;
@@ -245,23 +246,11 @@ function finishCalibration(current: Calibrator): void {
     els.log,
     t('calibrationLog', {
       ipd: result.ipd.toFixed(1),
-      pitch: result.pitch.toFixed(1),
+      pitch: result.pitch === null ? 'unavailable' : result.pitch.toFixed(1),
       roll: result.roll.toFixed(1),
       shoulders,
     }),
   );
-}
-
-function trackFps(now: number): void {
-  frameCount += 1;
-  if (now - fpsWindowStart >= 1000) {
-    const fps = (frameCount * 1000) / (now - fpsWindowStart);
-    currentFps = fps;
-    const mode = document.hidden ? t('fpsBackground') : (landmarkers?.delegate ?? '');
-    els.fps.textContent = `${fps.toFixed(1).padStart(4, ' ')} fps · ${mode}`;
-    frameCount = 0;
-    fpsWindowStart = now;
-  }
 }
 
 els.start.addEventListener('click', () => {
