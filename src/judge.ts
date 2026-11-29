@@ -1,6 +1,4 @@
 import {
-  BLINK_CLOSE_THRESHOLD,
-  BLINK_OPEN_THRESHOLD,
   LOOK_AWAY_BREAK_MS,
   LOOK_AWAY_INTERVAL_MIN,
   NUDGE_SEVERITY,
@@ -155,35 +153,9 @@ class SeatedTimer {
   }
 }
 
-/**
- * Counts blinks from the eye-closure blendshape with hysteresis and reports seconds since the
- * last one. Needs several frames per second; the caller passes null when that is not the case
- * (hidden tab) so no false "not blinking" alarm is raised.
- */
-class BlinkTimer {
-  private closed = false;
-  private lastBlinkAt: number | null = null;
-
-  update(eyeClosed: number | null, now: number): number | null {
-    if (eyeClosed === null) {
-      this.lastBlinkAt = null;
-      this.closed = false;
-      return null;
-    }
-    this.lastBlinkAt ??= now;
-    if (!this.closed && eyeClosed >= BLINK_CLOSE_THRESHOLD) this.closed = true;
-    else if (this.closed && eyeClosed <= BLINK_OPEN_THRESHOLD) {
-      this.closed = false;
-      this.lastBlinkAt = now;
-    }
-    return (now - this.lastBlinkAt) / 1000;
-  }
-}
-
 export class PostureJudge {
   private readonly trackers: Record<Issue, IssueTracker>;
   private readonly seated = new SeatedTimer();
-  private readonly blink = new BlinkTimer();
   private readonly lookAway = new LookAwayTimer();
   private sensitivity: Sensitivity = 'normal';
   private muted: ReadonlySet<Issue> = new Set();
@@ -248,7 +220,6 @@ export class PostureJudge {
   private deviations(metrics: FrameMetrics | null, now: number): Record<Issue, number | null> {
     const sitting = this.seated.update(metrics !== null, now);
     const lookAway = this.lookAway.update(metrics !== null, now);
-    const blink = this.blink.update(metrics?.eyeClosed ?? null, now);
     if (!metrics) {
       return {
         tooClose: null,
@@ -258,7 +229,7 @@ export class PostureJudge {
         slouch: null,
         shrug: null,
         sideLean: null,
-        blink,
+        blink: null,
         sitting,
         lookAway,
       };
@@ -291,7 +262,7 @@ export class PostureJudge {
       slouch,
       shrug,
       sideLean,
-      blink,
+      blink: null,
       sitting,
       lookAway,
     };

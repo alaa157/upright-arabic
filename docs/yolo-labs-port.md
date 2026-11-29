@@ -80,8 +80,8 @@ instead of inventing a value.
   result with `cached: true`. `fps` is the rate of fresh inferences only.
 - `logs/session-<timestamp>.csv` gets one row per request: `frame, t_s, fps, confidence, bbox, keypoints, alert`.
 
-Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU such as Kaggle's. Thresholds and dwell times in issue 7
-remain provisional and should be tuned against real Kaggle frame rates.
+Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU such as Kaggle's. The YOLO-derived scalar thresholds are calibrated and regression-tested in issue 7; the 2-minute
+synthetic stability test is not a substitute for a real seated-camera capture.
 
 ## Browser transport (issue 3)
 
@@ -146,3 +146,25 @@ camera, and mocks the YOLO API. It verifies JPEG frame POSTs, the detector FPS l
 pause/camera release, resume, and the break countdown advancing. The 20-minute screen-time and
 20-second break constants are shortened only in the test's intercepted config response; production
 settings are unchanged.
+
+## YOLO scalar thresholds (issue 7)
+
+The v1 posture cutoffs are relative to the user's upright calibration, not absolute camera pixels:
+
+- Slouch with shoulders: a 16% reduction in ear-to-shoulder / shoulder-width torso ratio.
+- Slouch without shoulders: a nose drop of 50% of the calibrated nose-to-face-proxy distance.
+- Side lean: a 16-degree shoulder-line change or a lateral nose shift of 0.20 shoulder widths.
+
+The corresponding normalization constants live in `config.ts`; the existing enter/exit thresholds,
+hysteresis and dwell durations in `RULES` are unchanged. `HEAD_PITCH_SIGN` is not needed because
+the ear/nose/shoulder metric already returns a signed calibrated angle. Blink is dropped in v1, so
+its former close/open blendshape thresholds and timer are removed; the dormant `blink` issue shape
+continues to report no signal (`null`).
+
+`pnpm test:thresholds` exercises the real `PostureJudge` and YOLO metric pipeline. It replays 120
+seconds of deterministic small head/shoulder keypoint motion (with and without visible shoulders),
+checks that no alarms fire, and confirms sustained slouch and side-lean inputs still cross their
+thresholds after the existing dwell times. This is a synthetic stability regression, not an
+empirical 2-minute camera session. The two local lab CSV traces available during this change were
+only about 2–3 seconds long, so they are insufficient to establish real-world false-alarm rates;
+record a full seated session on the target camera/backend before treating these defaults as final.
