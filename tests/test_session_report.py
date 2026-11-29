@@ -62,7 +62,7 @@ class SessionReportTests(unittest.TestCase):
             ])
             report = build_report_html(path)
             self.assertIn('<html lang="ar" dir="rtl">', report)
-            self.assertIn("<title>تقرير جلسة منتصب</title>", report)
+            self.assertIn("<title>مظبوط — تقرير الجلسة</title>", report)
             self.assertIn('dir="ltr"', report)
             self.assertIn("Tahoma", report)
             self.assertNotIn('lang="en"', report)
@@ -124,7 +124,7 @@ class SessionReportTests(unittest.TestCase):
             output = write_report(path)
             self.assertEqual(output.name, "session-test-report.html")
             self.assertTrue(output.is_file())
-            self.assertIn("تقرير جلسة منتصب", output.read_text(encoding="utf-8"))
+            self.assertIn("مظبوط — تقرير الجلسة", output.read_text(encoding="utf-8"))
 
     def test_cli_messages_are_arabic(self):
         script = Path(__file__).resolve().parents[1] / "scripts" / "session_report.py"
@@ -145,7 +145,7 @@ class SessionReportTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("تم إنشاء التقرير في:", result.stdout)
-            self.assertIn("تقرير جلسة منتصب", path.with_name("session-test-report.html").read_text(encoding="utf-8"))
+            self.assertIn("مظبوط — تقرير الجلسة", path.with_name("session-test-report.html").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

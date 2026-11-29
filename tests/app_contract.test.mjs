@@ -10,6 +10,17 @@ test('Arabic interface declares RTL and all 109 translation entries', () => {
   const html = read('index.html');
   const i18n = read('src/i18n.ts');
   assert.match(html, /<html lang="ar" dir="rtl">/);
+  assert.match(html, /<title>مظبوط — خليك قاعد مظبوط<\/title>/);
+  assert.match(html, /data-i18n="brand">مظبوط<\/span>/);
+  assert.doesNotMatch(html, /منتصب|أوبرايت/);
+  assert.match(i18n, /brand: 'مظبوط'/);
+  assert.match(i18n, /tagline: 'خليك قاعد مظبوط'/);
+  assert.match(html, /property="og:site_name" content="مظبوط"/);
+  assert.match(html, /\"name\": \"مظبوط\"/);
+  assert.equal(JSON.parse(read('package.json')).name, 'mazboot');
+  const report = read('scripts/session_report.py');
+  assert.match(report, /مظبوط — تقرير الجلسة/);
+  assert.doesNotMatch(report, /منتصب/);
   const start = i18n.indexOf('const ar = {');
   const end = i18n.indexOf('} as const;', start);
   assert.ok(start >= 0 && end > start, 'translation object should remain explicit');

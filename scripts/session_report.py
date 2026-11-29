@@ -167,7 +167,7 @@ def build_report_html(csv_path: Path) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تقرير جلسة منتصب</title>
+<title>مظبوط — تقرير الجلسة</title>
 <style>
 :root {{ color-scheme: light; font: 15px/1.6 "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, system-ui, sans-serif; color: #172033; background: #f4f6fa; }}
 body {{ margin: 0; padding: 32px 18px 56px; }}
@@ -191,7 +191,7 @@ footer {{ margin-top: 20px; color: #788397; font-size: 12px; }}
 </style>
 </head>
 <body><main>
-<h1>منتصب — تقرير الجلسة</h1>
+<h1>مظبوط — تقرير الجلسة</h1>
 <p class="sub">المصدر: {html.escape(csv_path.name)} · مُنشأ من بيانات القياس المسجَّلة لكل إطار</p>
 <div class="cards">
   <div class="card"><div class="metric">{frame_count:,}</div><div class="label">طلبات الإطارات</div></div>
