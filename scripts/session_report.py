@@ -18,11 +18,16 @@ REQUIRED_COLUMNS = {"frame", "t_s", "fps", "confidence", "bbox", "keypoints", "a
 
 # Alert wording mirrors src/i18n.ts (issueSlouch, issueSideLean, ...).
 ALERT_LABELS: dict[str, str] = {
-    "slouch": "انحناء الظهر",
-    "sideLean": "ميل الجسم جانبًا",
-    "shrug": "الكتفان مرتفعان",
+    "tooClose": "قريب جدًا من الشاشة",
+    "headDown": "الرأس منخفض",
+    "headTilt": "إمالة الرأس",
     "headForward": "الرأس مائل للأمام",
+    "slouch": "انحناء الظهر",
+    "shrug": "الكتفان مرتفعان",
+    "sideLean": "ميل الجسم جانبًا",
     "blink": "تذكير بالرمش",
+    "sitting": "جلوس طويل",
+    "lookAway": "تذكير بالنظر بعيدًا",
 }
 
 

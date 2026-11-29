@@ -79,6 +79,7 @@ instead of inventing a value.
 - Inference runs at 640 px and is throttled to `MAX_FPS` (default 8); calls inside the window get the last
   result with `cached: true`. `fps` is the rate of fresh inferences only.
 - `logs/session-<timestamp>.csv` gets one row per request: `frame, t_s, fps, confidence, bbox, keypoints, alert`.
+- The browser-side `PostureJudge` sends the currently active issue IDs (for example, `slouch,sideLean`) on subsequent frame requests as `/detect?alert=...`. The CSV therefore records the issue names active at the time of each request; the report counts affected frames per issue, not unique alert events.
 
 Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU such as Kaggle's. The YOLO-derived scalar thresholds are calibrated and regression-tested in issue 7; the 2-minute
 synthetic stability test is not a substitute for a real seated-camera capture.

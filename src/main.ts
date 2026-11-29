@@ -149,6 +149,7 @@ function pause(): void {
   if (timer !== null) window.clearInterval(timer);
   timer = null;
   calibrator = null;
+  landmarkers?.setAlerts([]);
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
   els.video.srcObject = null;
@@ -188,6 +189,7 @@ function tick(): void {
   els.fps.textContent = raw.fps.toFixed(1).padStart(4, ' ') + ' fps · YOLO';
 
   if (calibrator) {
+    landmarkers.setAlerts([]);
     calibrator.add(metrics);
     setVerdict(els, 'busy', t('calibrating', { pct: Math.round(calibrator.progress(now) * 100) }));
     overlay.draw(metrics, null);
@@ -196,6 +198,9 @@ function tick(): void {
   }
 
   const verdict: Verdict | null = judge ? judge.update(metrics, now) : null;
+  landmarkers.setAlerts(
+    verdict ? ISSUE_ORDER.filter((issue) => verdict.issues[issue].active) : [],
+  );
   overlay.draw(metrics, verdict);
   renderGauges(els.issues, verdict, muted);
   renderMetrics(els.metrics, metrics, baseline, verdict);

@@ -14,11 +14,16 @@ from scripts.session_report import _alert_label, build_report_html, write_report
 COLUMNS = ["frame", "t_s", "fps", "confidence", "bbox", "keypoints", "alert"]
 POINTS = [[float(i), float(i), 0.9] for i in range(17)]
 ALERT_WORDING = {
+    "tooClose": "قريب جدًا من الشاشة",
+    "headDown": "الرأس منخفض",
+    "headTilt": "إمالة الرأس",
     "slouch": "انحناء الظهر",
     "sideLean": "ميل الجسم جانبًا",
     "shrug": "الكتفان مرتفعان",
     "headForward": "الرأس مائل للأمام",
     "blink": "تذكير بالرمش",
+    "sitting": "جلوس طويل",
+    "lookAway": "تذكير بالنظر بعيدًا",
 }
 
 

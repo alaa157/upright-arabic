@@ -1,4 +1,5 @@
 import { TICK_MS } from './config';
+import type { Issue } from './types';
 
 /** One COCO-17 keypoint: x/y in submitted-frame pixels and detector confidence. */
 export type CocoKeypoint = [number, number, number];
@@ -66,6 +67,7 @@ export class Landmarkers {
   private latestAt = 0;
   private requestPending = false;
   private lastRequestAt = 0;
+  private activeAlerts: string[] = [];
   private errorValue: string | null = null;
 
   private constructor() {
@@ -76,6 +78,11 @@ export class Landmarkers {
 
   get lastError(): string | null {
     return this.errorValue;
+  }
+
+  /** Attach the currently active browser-side posture checks to the next frame upload. */
+  setAlerts(issues: readonly Issue[]): void {
+    this.activeAlerts = [...new Set(issues)];
   }
 
   /** Fail early with a useful message when the local Flask/YOLO server is unavailable. */
@@ -128,7 +135,10 @@ export class Landmarkers {
 
       const dataUrl = this.canvas.toDataURL('image/jpeg', 0.7);
       const jpeg = await fetch(dataUrl).then((result) => result.blob());
-      const response = await fetch('/detect', {
+      const query = this.activeAlerts.length
+        ? '?alert=' + encodeURIComponent(this.activeAlerts.join(','))
+        : '';
+      const response = await fetch('/detect' + query, {
         method: 'POST',
         headers: { 'Content-Type': 'image/jpeg', Accept: 'application/json' },
         body: jpeg,
