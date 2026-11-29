@@ -96,3 +96,23 @@ The COCO-17 coordinates are scaled back to the video size before metrics/overlay
 backend-reported inference FPS is shown in the UI. Run `pnpm build` for the production bundle;
 run `python server.py` to serve the bundle and same-origin detector API. For Vite development,
 run the backend on port 8000 and start `pnpm dev` separately.
+
+## COCO-17 metrics (issue 4)
+
+`computeMetrics` maps the model's 17 points into the camera video's pixel space. Eye distance
+(1/2) supplies `ipd` and roll; ears (3/4), shoulders (5/6) and nose (0) supply the calibrated
+head/shoulder proxies; shoulders also provide width, tilt, midline, torso ratio, lateral offset
+and head-forward ratio. Hip points (11/12) and the remaining body points are preserved in the
+17-point array for the overlay. `faceHeight` uses nose-to-shoulder-midpoint distance, with a
+face-only fallback when shoulders are not visible. Blink remains unavailable (`eyeClosed: null`).
+
+Points below 0.5 confidence, non-finite points, and points outside the submitted frame are treated
+as missing. Missing face anchors produce no frame metrics; missing shoulders disable shoulder
+signals; missing ears make the head-down proxy `null` rather than substituting a fabricated angle.
+The head-down proxy uses `atan2` over the nose-to-ear vertical offset and ear-to-shoulder
+distance, so it is bounded and can be compared with the per-user calibration baseline.
+
+Run `pnpm test:metrics` for the COCO index mapping, scale invariance, finite portable posture
+signals, confidence/frame-boundary handling, missing-landmark fallbacks, and empty-frame cases.
+These are deterministic synthetic-frame tests; verification against live YOLO output should be
+performed with the real Flask backend and camera before merging.
