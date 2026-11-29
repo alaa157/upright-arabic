@@ -61,3 +61,22 @@ matrix, so `pitchFromMatrix` has no equivalent. `pitch` is derived from the 2D e
 shoulder keypoints in `metrics.ts` (issue 4). The per-user baseline cancels camera angle and seat
 height. When the needed keypoints are missing, `pitch` is unavailable and the check stays silent
 instead of inventing a value.
+
+## Backend (issue 2)
+
+`server.py` is a single-file Flask app. Setup is in `requirements.txt`; run it with `python server.py`
+(binds `127.0.0.1:8000`; override with `HOST`, `PORT`, `MODEL_PATH`, `MAX_FPS`, `LOG_DIR`, `DIST_DIR`).
+`yolov8n-pose.pt` is downloaded by Ultralytics on first start and is not committed.
+
+- `POST /detect`: body is a raw JPEG (`Content-Type: image/jpeg`) or a multipart `frame` field. Optional
+  `?alert=slouch,shrug` is logged to the CSV (letters, digits, `_` and `,` only). Returns
+  `{keypoints: [[x, y, conf] x 17], box: [x1, y1, x2, y2] | null, person_confidence, width, height, fps, cached}`
+  in the frame's pixel coordinates. With nobody in frame, `keypoints` is `[]` and `box` is `null`.
+- `GET /healthz`: 200 with `model_loaded: true`, otherwise 503 with the load error.
+- `GET /`: serves `dist/` (run `pnpm build` first), so a single tunnel origin covers everything.
+- Inference runs at 640 px and is throttled to `MAX_FPS` (default 8); calls inside the window get the last
+  result with `cached: true`. `fps` is the rate of fresh inferences only.
+- `logs/session-<timestamp>.csv` gets one row per request: `frame, t_s, fps, confidence, bbox, keypoints, alert`.
+
+Measured on a CPU-only 4 GB machine: about 0.4 s per frame (roughly 2.3 fps). The 8 fps target assumes a GPU
+such as Kaggle's, so thresholds and dwell times in issue 7 should be tuned against real Kaggle frame rates.

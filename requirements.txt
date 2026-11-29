@@ -1,0 +1,10 @@
+# Backend for the YOLO-pose port. Install into a virtualenv:
+#   python3 -m venv .venv && . .venv/bin/activate
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu   # skip on Kaggle (preinstalled)
+#   pip install -r requirements.txt
+ultralytics>=8.3
+flask>=3.0
+pandas>=2.2
+numpy
+# Headless build: no libGL needed on servers. If ultralytics pulls in opencv-python, uninstall it first.
+opencv-python-headless

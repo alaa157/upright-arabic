@@ -2,3 +2,7 @@ node_modules
 dist
 public/wasm
 .DS_Store
+.venv
+logs
+*.pt
+__pycache__
