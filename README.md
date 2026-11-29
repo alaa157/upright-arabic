@@ -48,6 +48,8 @@ python server.py
 
 يمكن استضافة التطبيق من دفتر Kaggle Notebook: ثبّت المتطلبات، ابنِ الواجهة، شغّل `python server.py`، ثم افتح نفق Cloudflare إلى `http://127.0.0.1:8000` (مثل `cloudflared tunnel --url http://127.0.0.1:8000`). افتح رابط HTTPS الناتج في Chrome واسمح بالكاميرا. تذكّر أن الإطارات المرسلة عبر النفق تصل إلى خادم Kaggle. يعرض `/report` تقرير الجلسة بالعربية من اليمين إلى اليسار (RTL) برسوم SVG، وينزّل `/session.csv` سجل الإطارات الخام. يمكنك أيضًا إنشاء تقرير محلي بعد الجلسة باستخدام `python scripts/session_report.py logs/session-....csv`.
 
+يرسل المتصفح أيضًا أسماء فحوص الوضعية النشطة إلى `/detect?alert=...`، لكي تظهر في عمود `alert` داخل CSV ويحسبها تقرير الجلسة كعدد الإطارات التي ظهر فيها كل تنبيه.
+
 ## ملاحظات
 
 - يعمل التطبيق على Chrome فقط؛ ميزة Document Picture-in-Picture خاصة بـ Chrome.

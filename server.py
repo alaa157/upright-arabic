@@ -42,7 +42,7 @@ MAX_FRAME_BYTES = 4 * 1024 * 1024
 CSV_COLUMNS = ["frame", "t_s", "fps", "confidence", "bbox", "keypoints", "alert"]
 # The optional `alert` field is written to the CSV, and the endpoint may sit behind a public
 # tunnel, so only plain identifiers are accepted (this also rules out spreadsheet formulas).
-ALERT_PATTERN = re.compile(r"^[A-Za-z0-9_,]{0,60}$")
+ALERT_PATTERN = re.compile(r"^[A-Za-z0-9_,]{0,128}$")
 
 
 class Detector:
@@ -151,7 +151,7 @@ def detect():
         return jsonify(error="expected a JPEG frame in the request body or a `frame` form field"), 400
     alert = request.args.get("alert", "")
     if not ALERT_PATTERN.match(alert):
-        return jsonify(error="`alert` must be 0-60 characters of letters, digits, _ or ,"), 400
+        return jsonify(error="`alert` must be 0-128 characters of letters, digits, _ or ,"), 400
 
     result, fps = detector.detect(frame)
     logger.log(result, fps, alert)

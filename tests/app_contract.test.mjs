@@ -28,6 +28,19 @@ test('Arabic interface declares RTL and all 109 translation entries', () => {
   assert.equal(keys.length, 109);
 });
 
+test('active posture alerts are sent with detector frames for session reporting', () => {
+  const main = read('src/main.ts');
+  const detector = read('src/landmarkers.ts');
+  const server = read('server.py');
+  assert.match(main, /landmarkers\.setAlerts\([\s\S]*verdict\.issues\[issue\]\.active/);
+  assert.match(detector, /setAlerts\(issues: readonly Issue\[\]\)/);
+  assert.match(detector, /\?alert=' \+ encodeURIComponent\(this\.activeAlerts\.join\(','\)\)/);
+  assert.match(server, /ALERT_PATTERN = re\.compile\(r"\^\[A-Za-z0-9_,\]\{0,128\}\$"\)/);
+  const report = read('scripts/session_report.py');
+  assert.match(report, /"headDown": "الرأس منخفض"/);
+  assert.match(report, /"lookAway": "تذكير بالنظر بعيدًا"/);
+});
+
 test('theme and floating-window controls remain wired into the interface', () => {
   const html = read('index.html');
   const main = read('src/main.ts');

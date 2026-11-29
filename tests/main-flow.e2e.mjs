@@ -59,7 +59,7 @@ test('YOLO tick keeps session, calibration, pause, resume and break countdown wo
       if (message.type() === 'error') browserErrors.push(message.text());
     });
 
-    const keypoints = [
+    let keypoints = [
       [320, 140, 0.99], [300, 120, 0.99], [340, 120, 0.99], [280, 130, 0.99], [360, 130, 0.99],
       [220, 250, 0.99], [420, 250, 0.99], [190, 290, 0.9], [450, 290, 0.9], [170, 340, 0.9],
       [470, 340, 0.9], [250, 390, 0.99], [390, 390, 0.99], [250, 430, 0.9], [390, 430, 0.9],
@@ -74,7 +74,7 @@ test('YOLO tick keeps session, calibration, pause, resume and break countdown wo
       const breakLength = /LOOK_AWAY_BREAK_MS\s*=\s*(?:2e4|20000)\b/;
       assert.match(body, interval, 'test should locate the screen-time interval constant');
       assert.match(body, breakLength, 'test should locate the break duration constant');
-      body = body.replace(interval, 'LOOK_AWAY_INTERVAL_MIN = 0.001');
+      body = body.replace(interval, 'LOOK_AWAY_INTERVAL_MIN = 0.2');
       body = body.replace(breakLength, 'LOOK_AWAY_BREAK_MS = 4000');
       configPatched = true;
       await route.fulfill({ response, body });
@@ -85,9 +85,10 @@ test('YOLO tick keeps session, calibration, pause, resume and break countdown wo
       contentType: 'application/json',
       body: JSON.stringify({ model_loaded: true }),
     }));
-    await page.route('**/detect', async (route) => {
+    await page.route('**/detect**', async (route) => {
       if (route.request().method() === 'POST') {
         postBodies.push({
+          url: route.request().url(),
           type: route.request().headers()['content-type'],
           bytes: route.request().postDataBuffer() ?? Buffer.alloc(0),
         });
@@ -137,11 +138,22 @@ test('YOLO tick keeps session, calibration, pause, resume and break countdown wo
       'pause should release the camera stream',
     );
 
+    // Move the head down after calibration. The next frame uploads should include the active alert.
+    keypoints = keypoints.map(([x, y, confidence], index) =>
+      index <= 4 ? [x, y + 70, confidence] : [x, y, confidence],
+    );
     await page.locator('#start').click();
+    const alertDeadline = Date.now() + 11_000;
+    while (!postBodies.some((post) => new URL(post.url).searchParams.get('alert')?.split(',').includes('slouch'))) {
+      if (Date.now() >= alertDeadline) {
+        throw new Error('Active slouch was not included in any /detect?alert=... request. Status=' + await page.locator('#status').textContent() + '; log=' + await page.locator('#log').textContent() + '; uploads=' + postBodies.slice(-12).map((post) => post.url).join(' | '));
+      }
+      await new Promise((resolvePromise) => setTimeout(resolvePromise, 100));
+    }
     await page.waitForFunction(() => {
       const alert = document.querySelector('#stage-alert');
       return alert && !alert.hidden && alert.classList.contains('stage__alert--break');
-    }, null, { timeout: 8_000 });
+    }, null, { timeout: 16_000 });
     const breakStart = await page.locator('#stage-alert').textContent();
     await page.waitForFunction(
       () => document.querySelector('#stage-alert')?.textContent?.includes('3'),
@@ -156,6 +168,10 @@ test('YOLO tick keeps session, calibration, pause, resume and break countdown wo
     assert.equal(await page.locator('#status').textContent(), 'موقوف مؤقتًا');
     assert.equal(configPatched, true, 'test timer constants should be applied');
     assert.ok(postBodies.length >= 3, 'multiple frames should be submitted');
+    assert.ok(
+      postBodies.some((post) => new URL(post.url).searchParams.get('alert')?.includes('slouch')),
+      'active posture alerts should be sent to Flask for CSV reporting',
+    );
     for (const post of postBodies) {
       assert.equal(post.type, 'image/jpeg');
       assert.ok(post.bytes.length > 100, 'JPEG frame body should not be empty');

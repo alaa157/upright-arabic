@@ -44,6 +44,34 @@ class ServerReportTests(unittest.TestCase):
         self.assertRegex(body["error"], r"[\u0600-\u06ff]")
         self.assertEqual(body["detail"], "bad csv")
 
+    def test_detect_records_alert_names_from_query_parameter(self):
+        detection = {
+            "keypoints": [], "box": None, "person_confidence": 0.0,
+            "width": 640, "height": 480,
+        }
+        with (
+            mock.patch.object(server.detector, "model", object()),
+            mock.patch.object(server, "read_frame", return_value=object()),
+            mock.patch.object(server.detector, "detect", return_value=(detection, 4.0)),
+            mock.patch.object(server.logger, "log") as log,
+        ):
+            response = self.client.post(
+                "/detect?alert=slouch%2CsideLean",
+                data=b"fake-jpeg",
+                content_type="image/jpeg",
+            )
+        self.assertEqual(response.status_code, 200)
+        log.assert_called_once_with(detection, 4.0, "slouch,sideLean")
+
+    def test_detect_rejects_alert_values_longer_than_128_characters(self):
+        with (
+            mock.patch.object(server.detector, "model", object()),
+            mock.patch.object(server, "read_frame", return_value=object()),
+        ):
+            response = self.client.post("/detect?alert=" + "a" * 129, data=b"fake", content_type="image/jpeg")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("alert", response.get_json()["error"])
+
     def test_session_csv_downloads_the_log(self):
         response = self.client.get("/session.csv")
         try:
